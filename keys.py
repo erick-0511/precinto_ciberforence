@@ -7,7 +7,7 @@ import os
 def keyGeneration(dir: str, password: str) -> None
 - Input: dir a path, password a password of keys
 - Output: None
-The function generates key pair (public and private)
+The function generates a key pair (public and private)
 '''
 def keyGeneration(dir: str, password: str) -> None:
     dirKeys = Path(dir)
@@ -35,8 +35,8 @@ def keyGeneration(dir: str, password: str) -> None:
 '''
 def getPrivateKey(privatePath: str, password: str)
 - Input: privatePath a private key path, password a password of private key
-- Output: privateKey a decrypt private key
-The function decrypt the private key with the password
+- Output: privateKey a decrypted private key
+The function decrypts the private key with the password
 '''
 def getPrivateKey(privatePath: str, password: str):
     data = Path(privatePath).read_bytes()

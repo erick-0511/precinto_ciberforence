@@ -6,6 +6,12 @@ import subprocess
 import os
 import sys
 
+'''
+def caseKeyGeneration()
+- Input: None
+- Output: None
+The function creates the case folder, generates the key pair and saves the case config
+'''
 def caseKeyGeneration():
     case = {
         "name": input("\nCase name: "),
@@ -19,20 +25,32 @@ def caseKeyGeneration():
     password = getpass.getpass("Password for private key: ")
     
     keys.keyGeneration(keysPath, password)
-    print("\nKeys pair are generated successfully in: ", keysPath)
+    print("\nKey pair generated successfully in: ", keysPath)
     
     Path(casePath/"config.json").write_text(json.dumps(case, indent=2, ensure_ascii=False), encoding="utf-8")
-    
+
+'''
+def listCases() -> list
+- Input: None
+- Output: a sorted list of the existing case folders
+The function lists the case folders under the base directory
+'''    
 def listCases() -> list:
     base = Path.home()/"Precinto"
     if not base.exists():
         return []
     return sorted([dir for dir in base.iterdir() if dir.is_dir()])
 
+'''
+def selectCase()
+- Input: None
+- Output: the selected case path, or None if the choice is invalid
+The function lists the cases and lets the user select one by number
+'''
 def selectCase():
     cases = listCases()
     if not cases:
-        print("\nThere aren't cases")
+        print("\nThere are no cases")
         return None
     
     print("\nCases:")
@@ -50,6 +68,12 @@ def selectCase():
         return None
     return cases[index-1]
 
+'''
+def generatePackage()
+- Input: None
+- Output: None
+The function selects a case, updates its config and generates the sealed package
+'''
 def generatePackage():
     casePath = selectCase()
     if casePath is None:
@@ -63,11 +87,17 @@ def generatePackage():
     configPath.write_text(json.dumps(case, indent=2, ensure_ascii=False), encoding="utf-8")
     
     privateKeyPath = casePath/"keys"/"privateKey.pem"
-    password = getpass.getpass("Private's key password: ")
+    password = getpass.getpass("Private key password: ")
     
     generateManifest = collector.package(originPath, casePath, privateKeyPath, password, case)
     print(f"\nPackage: {generateManifest['total_files']} files\nRoot: {generateManifest['root']}")
-    
+
+'''
+def verifyPackage()
+- Input: None
+- Output: None
+The function verifies the authenticity (signature), and integrity (leaves) of a sealed package
+'''    
 def verifyPackage():
     casePath = selectCase()
     if casePath is None:
@@ -89,14 +119,14 @@ def verifyPackage():
             relative = p.relative_to(copyPath).as_posix()
             currentLeaves[relative] = hashing.leafFile(str(p), relative)
     alterations = merkle.identifyAlterations(manifestLeaves, currentLeaves)
-    verifyIntegrity = not(alterations["modified"] or alterations["missing"] or alterations["aggregates"])
+    verifyIntegrity = not(alterations["modified"] or alterations["missing"] or alterations["added"])
     
     print("\nAuthenticity (signature): ", "Valid signature" if verifySignature else "Invalid signature")
     print("Integrity (Leaves): ", "Intact files" if verifyIntegrity else "Modified files")
     if not verifyIntegrity:
         if alterations["modified"]: print("Modified: ", alterations["modified"])
         if alterations["missing"]: print("Missing: ", alterations["missing"])
-        if alterations["aggregates"]: print("Aggregates: ", alterations["aggregates"])
+        if alterations["added"]: print("Added: ", alterations["added"])
     print("Valid package" if (verifyIntegrity and verifySignature) else "Invalid package")
 
 if __name__ == "__main__":
